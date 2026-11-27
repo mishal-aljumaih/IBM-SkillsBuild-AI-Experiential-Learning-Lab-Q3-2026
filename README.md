@@ -4,7 +4,6 @@
 
 <p>
   <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white"></a>
-  <a href="https://ollama.com/"><img alt="Ollama" src="https://img.shields.io/badge/AI-IBM%20Granite-0F62FE?style=for-the-badge&logo=ibm&logoColor=white"></a>
   <img alt="Platform" src="https://img.shields.io/badge/Platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white">
   <img alt="Privacy" src="https://img.shields.io/badge/Privacy-Local%20First-2E8540?style=for-the-badge&logo=databricks&logoColor=white">
 </p>
@@ -34,26 +33,6 @@
 | Desktop-only utility | Combines a sensor, AI coach, insights chat, and dashboard |
 
 ---
-
-## 🧠 How it works
-
-```mermaid
-flowchart LR
-    A[Mouse & keyboard activity] --> B[Activity Sensor]
-    B --> C{Active or idle?}
-    C -->|Active| D[Update work timers]
-    C -->|Idle or away| E[Pause or reset timers]
-    D --> F[Break becomes due]
-    F --> G[Care Coach]
-    G --> H{Ollama available?}
-    H -->|Yes| I[IBM Granite recommendation]
-    H -->|No| J[Local-rule fallback]
-    I --> K[Reminder popup / notification]
-    J --> K
-    K --> L[Done, snooze, or skip]
-    L --> M[SQLite memory]
-    M --> N[Insights dashboard & chat]
-```
 
 ### The experience
 
@@ -85,7 +64,6 @@ The hospital-themed dashboard brings health, activity, and insights together in 
 - Windows 10 or 11
 - Python 3.10 or newer
 - PowerShell
-- Optional: [Ollama](https://ollama.com/) with the `granite4:micro` model
 
 ### 1. Clone the repository
 
@@ -124,10 +102,7 @@ python stats_window.py
 
 ### 4. Optional: enable IBM Granite
 
-```powershell
-ollama pull granite4:micro
-ollama serve
-```
+
 
 The application automatically falls back to local rules when Ollama is not running.
 
@@ -194,19 +169,7 @@ python stats_window.py --normal
 
 Uses `pynput` to count mouse and keyboard activity without recording specific keys or typed content. Active time advances the timers; idle and away states pause or reset them naturally.
 
-### Adaptive Care Coach
 
-The Care Coach combines IBM Granite recommendations with deterministic local rules. It can adjust the suggestion after consecutive skipped breaks—for example, offering a shorter break instead of abandoning the reminder altogether.
-
-### Local SQLite Memory
-
-The app stores:
-
-- Break responses: `done`, `snooze`, or `skip`
-- Real active working seconds
-- User preferences and settings
-
-No keystrokes or screen content are persisted.
 
 ### Insights Agent
 
@@ -247,11 +210,6 @@ Tkinter provides the desktop dashboard and reminders, while native Windows helpe
 - Use the dashboard test controls to verify notification behavior.
 - Confirm no Python process is already holding the app's tray or popup state.
 
-### Ollama is not used
-
-- Check that Ollama is installed and running.
-- Pull the model: `ollama pull granite4:micro`.
-- The app should continue working through local rules if Ollama is unavailable.
 
 ### View or clear break history
 
