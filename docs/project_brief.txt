@@ -1,0 +1,170 @@
+# PROJECT BRIEF: Eye & Body Care Agent (Team CSWM)
+
+This file describes our project for IBM Bob. Build the MVP described in section 2.10.
+
+Team CSWM · IBM SkillsBuild AI Experiential Learning Lab · Team leader: Alwaleed Alzahrani
+
+**Challenge category:** Others — our idea also supports Safety & Security in all industries.
+
+# 1. The idea in one paragraph
+
+**The problem:** Employees spend long hours on screens without regular breaks. This causes eye strain, back and neck pain, and fatigue, which lowers focus and raises the risk of human error. There is no simple tool that reminds them to rest based on their actual activity.
+
+Eye & Body Care Agent is a desktop app with an AI agent behind it. It senses when the user is really working at the screen and reminds them to rest their eyes every 20 minutes (look about 6 m away for 20 seconds, the 20-20-20 rule) and to stand up and move every hour (5–10 minutes). Unlike a normal alarm, the AI agent chooses the right moment, waits during meetings, learns from skipped breaks and explains its decisions.
+
+**Example user:** Ahmed, an employee (for example, an engineer or control-room operator) who works 8–10 hours a day on screens. When he focuses, he forgets breaks and only notices when his eyes get tired or his back hurts.
+
+**One-line answer :** "A timer counts minutes. Our agent decides the right moment and learns from you."
+
+**What makes us different:** Other solutions monitor employees and detect fatigue after it happens. Our agent prevents fatigue before it happens with smart, well-timed breaks. It helps the employee instead of watching them, and privacy comes first: no camera needed, only activity counts, and only small activity summaries are shared with the agent.
+
+# 2. How the AI agent works
+
+## 2.1 The five parts
+
+| **Part**                                          | **What it does**                                                                                                                | **Where it runs**                                 |
+|---------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------|
+| 1 · Input (Activity Sensor)                       | Detects mouse and keyboard activity (counts only, never the keys typed). Optional camera presence check. Do-Not-Disturb switch. | On the user's computer (Python)                   |
+| 2 · Reasoning (Care Coach Agent + Insights Agent) | Decides when and how to remind, adapts the plan, writes friendly messages, answers questions.                                   | IBM watsonx Orchestrate with an IBM Granite model |
+| 3 · Memory / Knowledge                            | Break log and settings (local database). Health tips knowledge base from trusted sources (AAO, WHO).                            | Local SQLite + Orchestrate knowledge base         |
+| 4 · Tools                                         | get_activity_status, get_break_history, send_reminder, update_break_plan, search_health_tips                                    | Called by the agent                               |
+| 5 · Action                                        | Pop-up reminder (Done / Snooze / Skip), timer reset, stats update, chat answer.                                                 | On the user's computer                            |
+
+**Data flow:** sensor → agent → tools → action → log → agent. Every user response is saved, so the agent learns.
+
+## 2.2 The two agents
+
+| **Agent**               | **Responsibility**                                                                      | **Key decisions**                                                                 |
+|-------------------------|-----------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| Care Coach Agent (main) | Plans and sends eye and movement reminders.                                             | Remind now, wait, or offer a shorter break? Should the plan change for this user? |
+| Insights Agent (helper) | Answers questions like "How long did I sit today?" and writes a daily / weekly summary. | What to highlight; which tip to give.                                             |
+
+**Pattern: supervisory.** The Care Coach is the main agent. It calls the Insights agent only when the user asks a question or a summary is due. Each agent has one clear job, which keeps them simple and easy to test.
+
+## 2.3 Step by step (the workflow)
+
+1.  **Activity received** — every 30 seconds the sensor sends a small activity summary.
+
+2.  **Detect state** — Working, Idle, Away, or Do-Not-Disturb.
+
+3.  **Update timers** — pause, run or reset. Timers count only real work time.
+
+4.  **Break due?** — 20 minutes for eyes, 60 minutes for movement. If not, keep sensing.
+
+5.  **Agent plans** — the Care Coach checks the context (meeting? deep focus?) and the user's history.
+
+6.  **Good moment?** — if yes, send the reminder. If not, wait or offer a shorter break.
+
+7.  **User responds** — Done, Snooze or Skip.
+
+8.  **Log and learn** — stats and the break plan are updated, the timers reset and the cycle repeats.
+
+## 2.4 Decision rules
+
+| **Situation**                                          | **What the agent does**                                                           |
+|--------------------------------------------------------|-----------------------------------------------------------------------------------|
+| Idle for 2+ minutes                                    | Pauses the timer                                                                  |
+| Away for 5+ minutes                                    | Counts it as a natural break and resets the timer                                 |
+| Break is due but user is in a meeting / Do-Not-Disturb | Waits until the user is free (an eye break is never delayed more than 10 minutes) |
+| User skips 2 breaks in a row                           | Offers a shorter break (e.g., a 2-minute stretch) or a better time                |
+| User often reports eye pain                            | Suggests seeing an eye doctor (no diagnosis)                                      |
+
+## 2.5 Human in the loop
+
+- The user confirms every break with Done, Snooze or Skip.
+
+- The agent asks before it changes the user's schedule.
+
+- The user can always change settings, snooze, or turn the app off.
+
+## 2.6 If something fails
+
+- **No activity data** → the app falls back to a simple fixed timer.
+
+- **AI service offline** → local rule-based reminders keep working.
+
+- **Pop-up fails** → it retries with a sound.
+
+- **Camera off or not allowed** → mouse and keyboard only.
+
+## 2.7 Why this is AI, not just automation
+
+- **New decision-making logic:** it decides the best moment and type of break, not a fixed clock.
+
+- **Autonomy:** it delays, shortens or reschedules breaks by itself.
+
+- **Learning:** it turns simple activity counts into personal habits and insights.
+
+- **Explains itself:** for example, "I waited because you were in a meeting."
+
+## 2.8 Privacy and safety
+
+- Only activity counts are used, never keystrokes, screen content or images.
+
+- The camera is optional and processed on the device only.
+
+- Data stays on the computer and can be deleted any time.
+
+- Health tips come only from trusted sources; safe fixed rules always win over the AI.
+
+- It is a wellbeing tool, not a medical device.
+
+## 2.9 How we will build it
+
+1.  Build the desktop app (Activity Sensor, timers, pop-ups, local database) in Python, using **IBM Bob** as our AI coding partner.
+
+2.  Create the **Care Coach** and **Insights** agents in **IBM watsonx Orchestrate**, using an IBM Granite model.
+
+3.  Add the tools (get_activity_status, send_reminder, etc.) so the agents can read activity and act.
+
+4.  Add a small health knowledge base (20-20-20 rule, stretches) from AAO and WHO.
+
+5.  Test with a small group and compare our agent with a fixed timer.
+
+## 2.10 MVP scope (end of week 10)
+
+1.  **Smart activity timer** — mouse and keyboard, automatic pause and reset.
+
+2.  **AI Care Coach** — eye alert every 20 min, movement alert every hour, waits during Do-Not-Disturb, adapts after skips.
+
+3.  **Simple stats + chat** — "How long did I sit today?" and a weekly summary.
+
+Not in the MVP: camera detection, calendar connection, Mac and phone apps, Arabic interface. These are planned for later versions.
+
+# 3. IBM tools we use
+
+**IBM watsonx Orchestrate:** IBM's platform for building and running AI agents. You give an agent its instructions, tools and knowledge, and Orchestrate runs it, including the chat with the user.
+
+**IBM Bob:** IBM's AI coding partner. It helps us write and test code.
+
+They do not conflict; they work together:
+
+| **Tool**                    | **What we use it for in our project**                                                                          |
+|-----------------------------|----------------------------------------------------------------------------------------------------------------|
+| **IBM Bob**                 | Building the desktop app: activity sensor, timers, pop-ups, local database, and the code for the agent's tools |
+| **IBM watsonx Orchestrate** | Hosting our 2 agents (Care Coach and Insights), which make the decisions and answer questions                  |
+
+Both tools are taught in the program (week 4: hands-on with IBM Orchestrate and the IBM Bob course), so using them is expected. 
+
+# 4. Sources
+
+1.  American Academy of Ophthalmology, EyeWiki: Computer Vision Syndrome (Digital Eye Strain) — <https://eyewiki.aao.org/Computer_Vision_Syndrome_(Digital_Eye_Strain)>
+
+2.  World Health Organization: Guidelines on Physical Activity and Sedentary Behaviour (2020) — <https://www.who.int/publications/i/item/9789240015128>
+
+3.  IBM Newsroom: Introducing IBM Bob, AI Development Partner (April 2026) — <https://newsroom.ibm.com/2026-04-28-introducing-ibm-bob-ai-development-partner-that-takes-enterprises-from-ai-assisted-coding-to-production-ready-software>
+
+4.  IBM watsonx Orchestrate Developer Docs: Build an agent — <https://developer.watson-orchestrate.ibm.com/_releases/1.15.0/agents/build_agent>
+
+5.  IBM Developer: Develop tools for watsonx Orchestrate with Granite — <https://developer.ibm.com/tutorials/develop-langflow-tools-watsonx-orchestrate-granite/>
+
+6.  UNESCO: Recommendation on the Ethics of Artificial Intelligence — <https://www.unesco.org/en/artificial-intelligence/recommendation-ethics>
+
+7.  OECD: AI Principles — <https://oecd.ai/en/ai-principles>
+
+# 5. Notes for IBM Bob
+
+- Our computer: Windows, Python 3.12.10.
+- We are beginners. Please explain every step in simple words and tell us exactly what to click or type.
+- Build in small steps and test each step before moving on.
+- Start with the desktop app (activity sensor, timers, pop-up, local SQLite) without AI. Add watsonx Orchestrate agents after that works.

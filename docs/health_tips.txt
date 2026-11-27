@@ -1,0 +1,16 @@
+# Sources: American Academy of Ophthalmology (AAO) Computer Vision Syndrome guidelines
+#          World Health Organization (WHO) Physical Activity guidelines (2020)
+
+[eye] Every 20 minutes, look at something 20 feet away for 20 seconds to reduce digital eye strain (20-20-20 rule).
+[eye] Blink fully and deliberately every few minutes to keep your eyes moist and prevent dryness.
+[eye] Position your screen about 25 inches (arm's length) away and slightly below eye level to reduce strain.
+[eye] Adjust screen brightness and contrast to match your surroundings so your eyes don't have to work as hard.
+[eye] Reduce overhead glare by using an anti-glare screen filter or repositioning your monitor away from windows.
+[eye] Close your eyes gently for 20 seconds and take three slow deep breaths to give your eye muscles a full rest.
+
+[move] Stand up and walk for at least 1–2 minutes every 30 minutes to break prolonged sitting and improve circulation.
+[move] Roll your shoulders backward ten times, then forward ten times, to release tension built up from desk work.
+[move] Stretch your neck slowly — ear to shoulder on each side, hold 10 seconds — to ease cervical muscle tightness.
+[move] Stand tall, engage your core, and check that your ears, shoulders, and hips align to maintain healthy posture.
+[move] Drink a glass of water during each movement break; staying hydrated reduces fatigue and supports joint health.
+[move] Do ten slow calf raises while standing at your desk to stimulate blood flow in your lower legs.
