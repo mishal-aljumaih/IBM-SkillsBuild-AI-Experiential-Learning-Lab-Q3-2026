@@ -372,7 +372,7 @@ def quit_watcher(stop_event: threading.Event):
     while True:
         try:
             line = input()
-        except EOFError:
+        except (EOFError, RuntimeError):
             break
         cmd = line.strip()
         if cmd.lower() == "q":

@@ -32,29 +32,29 @@ from ui import reminder_popup
 from ui import windows_notifier
 
 # ---------------------------------------------------------------------------
-# Hospital / Clinical Wellness Color Palette
+# Royal Indigo & Champagne Gold Color Palette
 # ---------------------------------------------------------------------------
 COLORS = {
-    "bg":            "#F3F8FB",   # soft clinical ice-white
-    "surface":       "#FFFFFF",   # crisp card white
-    "border":        "#CFE0EC",   # subtle cool border
-    "header_bg":     "#0E7490",   # medical teal
-    "header_fg":     "#FFFFFF",
-    "header_sub":    "#CFFAFE",
-    "primary":       "#0284C7",   # clinical blue
-    "primary_hover": "#0369A1",
-    "teal":          "#0E7490",
-    "teal_light":    "#ECFEFF",
-    "mint":          "#059669",   # healthy emerald
-    "mint_bg":       "#D1FAE5",
-    "amber":         "#D97706",   # snooze / caution
-    "amber_bg":      "#FEF3C7",
-    "coral":         "#DC2626",   # skip / stop
-    "coral_bg":      "#FEE2E2",
-    "text":          "#0F172A",   # deep slate
-    "muted":         "#475569",   # muted slate
-    "chat_user_bg":  "#E0F2FE",   # soft sky bubble
-    "chat_bot_bg":   "#F1F5F9",   # clean neutral bubble
+    "bg":            "#F8FAFC",   # Cool Alabaster
+    "surface":       "#FFFFFF",   # Pure White
+    "border":        "#C5A059",   # Champagne Gold subtle border
+    "header_bg":     "#1E1B4B",   # Deep Indigo
+    "header_fg":     "#FFFFFF",   # Pure White
+    "header_sub":    "#F7F1E3",   # Warm Cream Gold
+    "primary":       "#1E1B4B",   # Deep Indigo
+    "primary_hover": "#2E2866",   # Dark Violet
+    "teal":          "#2E2866",   # Dark Violet
+    "teal_light":    "#F7F1E3",   # Warm Cream Gold
+    "mint":          "#C5A059",   # Champagne Gold (accent / active)
+    "mint_bg":       "#F7F1E3",   # Warm Cream Gold
+    "amber":         "#C5A059",   # Champagne Gold
+    "amber_bg":      "#F7F1E3",   # Warm Cream Gold
+    "coral":         "#991B1B",   # Deep Crimson (stop / skip)
+    "coral_bg":      "#FEE2E2",   # Soft Crimson
+    "text":          "#0F172A",   # Dark Slate
+    "muted":         "#475569",   # Muted Slate
+    "chat_user_bg":  "#EEF2FF",   # Soft Indigo Tint
+    "chat_bot_bg":   "#F7F1E3",   # Warm Cream Gold
 }
 
 FONT_FAMILY = "Segoe UI"
@@ -66,8 +66,8 @@ class CareDashboardApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("Eye & Body Care — Clinical Wellness Dashboard")
-        self.root.geometry("760x700")
-        self.root.minsize(680, 620)
+        self.root.geometry("860x790")
+        self.root.minsize(780, 710)
         self.root.configure(bg=COLORS["bg"])
 
         database.init_db()
@@ -108,7 +108,7 @@ class CareDashboardApp:
         title_lbl = tk.Label(
             left,
             text="✚  Eye & Body Care Agent",
-            font=(FONT_FAMILY, 14, "bold"),
+            font=(FONT_FAMILY, 17, "bold"),
             bg=COLORS["header_bg"],
             fg=COLORS["header_fg"],
         )
@@ -117,7 +117,7 @@ class CareDashboardApp:
         sub_lbl = tk.Label(
             left,
             text="Clinical Wellness Monitor  •  Stats & AI Insights",
-            font=(FONT_FAMILY, 9),
+            font=(FONT_FAMILY, 11),
             bg=COLORS["header_bg"],
             fg=COLORS["header_sub"],
         )
@@ -129,9 +129,10 @@ class CareDashboardApp:
         self.mode_btn = tk.Button(
             right,
             text=self._mode_label(),
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["amber_bg"] if self.test_mode else COLORS["teal_light"],
-            fg=COLORS["amber"] if self.test_mode else COLORS["teal"],
+            fg=COLORS["primary"],
+            activebackground="#EDE5D0",
             relief="flat",
             cursor="hand2",
             padx=10,
@@ -143,7 +144,7 @@ class CareDashboardApp:
         self.sensor_status_lbl = tk.Label(
             right,
             text="● Sensor: Stopped",
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["coral_bg"],
             fg=COLORS["coral"],
             padx=10,
@@ -154,10 +155,10 @@ class CareDashboardApp:
         self.sensor_btn = tk.Button(
             right,
             text="▶ Start Sensor",
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["mint"],
             fg="#FFFFFF",
-            activebackground="#047857",
+            activebackground=COLORS["primary_hover"],
             activeforeground="#FFFFFF",
             relief="flat",
             cursor="hand2",
@@ -174,14 +175,14 @@ class CareDashboardApp:
             highlightbackground=COLORS["border"],
             highlightthickness=1,
             padx=14,
-            pady=7,
+            pady=8,
         )
         bar.pack(fill="x", padx=14, pady=(10, 0))
 
         self.live_state_lbl = tk.Label(
             bar,
             text="● Capture: Stopped",
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["surface"],
             fg=COLORS["muted"],
         )
@@ -193,7 +194,7 @@ class CareDashboardApp:
         self.live_eye_lbl = tk.Label(
             right,
             text="👁 Eye Break: --:--",
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["teal_light"],
             fg=COLORS["teal"],
             padx=10,
@@ -204,9 +205,9 @@ class CareDashboardApp:
         self.live_move_lbl = tk.Label(
             right,
             text="🚶 Move Break: --:--",
-            font=(FONT_FAMILY, 9, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             bg=COLORS["mint_bg"],
-            fg=COLORS["mint"],
+            fg=COLORS["primary"],
             padx=10,
             pady=2,
         )
@@ -215,7 +216,7 @@ class CareDashboardApp:
         self.live_dnd_lbl = tk.Label(
             right,
             text="🔔 DND: OFF",
-            font=(FONT_FAMILY, 8, "bold"),
+            font=(FONT_FAMILY, 10, "bold"),
             bg=COLORS["surface"],
             fg=COLORS["muted"],
         )
@@ -252,7 +253,7 @@ class CareDashboardApp:
         tk.Label(
             card,
             text=label,
-            font=(FONT_FAMILY, 9),
+            font=(FONT_FAMILY, 11),
             bg=COLORS["surface"],
             fg=COLORS["muted"],
         ).pack(anchor="w")
@@ -260,7 +261,7 @@ class CareDashboardApp:
         val_lbl = tk.Label(
             card,
             text=value,
-            font=(FONT_FAMILY, 16, "bold"),
+            font=(FONT_FAMILY, 20, "bold"),
             bg=COLORS["surface"],
             fg=COLORS["text"],
         )
@@ -287,7 +288,7 @@ class CareDashboardApp:
         tk.Label(
             top,
             text="7-Day Break Activity",
-            font=(FONT_FAMILY, 10, "bold"),
+            font=(FONT_FAMILY, 12, "bold"),
             bg=COLORS["surface"],
             fg=COLORS["text"],
         ).pack(side="left")
@@ -295,7 +296,7 @@ class CareDashboardApp:
         self.weekly_summary_lbl = tk.Label(
             top,
             text="",
-            font=(FONT_FAMILY, 8),
+            font=(FONT_FAMILY, 10),
             bg=COLORS["surface"],
             fg=COLORS["muted"],
         )
@@ -304,9 +305,10 @@ class CareDashboardApp:
         tk.Button(
             top,
             text="↻ Refresh",
-            font=(FONT_FAMILY, 8, "bold"),
+            font=(FONT_FAMILY, 10, "bold"),
             bg=COLORS["teal_light"],
-            fg=COLORS["teal"],
+            fg=COLORS["primary"],
+            activebackground="#EDE5D0",
             relief="flat",
             cursor="hand2",
             padx=8,
@@ -327,40 +329,36 @@ class CareDashboardApp:
         bar = tk.Frame(self.root, bg=COLORS["bg"], padx=14, pady=8)
         bar.pack(fill="x")
 
-        tk.Button(
-            bar,
-            text="🔔 Test Windows Notification",
-            font=(FONT_FAMILY, 9, "bold"),
-            bg=COLORS["primary"],
-            fg="#FFFFFF",
-            activebackground=COLORS["primary_hover"],
-            activeforeground="#FFFFFF",
-            relief="flat",
-            cursor="hand2",
-            padx=12,
-            pady=6,
-            command=self.test_windows_notification,
-        ).pack(side="left", padx=(0, 8))
+        row1 = tk.Frame(bar, bg=COLORS["bg"])
+        row1.pack(fill="x", pady=(0, 6))
+
+        row2 = tk.Frame(bar, bg=COLORS["bg"])
+        row2.pack(fill="x")
+
+        win_buttons = [
+            ("🔔 Test Eye Windows", self.test_windows_notification),
+            ("🚶 Test Move Windows", self.test_move_windows_notification),
+        ]
+        for text, cmd in win_buttons:
+            tk.Button(
+                row1,
+                text=text,
+                font=(FONT_FAMILY, 11, "bold"),
+                bg=COLORS["primary"],
+                fg="#FFFFFF",
+                activebackground=COLORS["primary_hover"],
+                activeforeground="#FFFFFF",
+                relief="flat",
+                cursor="hand2",
+                padx=12,
+                pady=6,
+                command=cmd,
+            ).pack(side="left", padx=(0, 8))
 
         tk.Button(
-            bar,
-            text="🪟 Test Break Popup",
-            font=(FONT_FAMILY, 9, "bold"),
-            bg=COLORS["teal"],
-            fg="#FFFFFF",
-            activebackground="#155E75",
-            activeforeground="#FFFFFF",
-            relief="flat",
-            cursor="hand2",
-            padx=12,
-            pady=6,
-            command=self.test_break_popup,
-        ).pack(side="left", padx=(0, 8))
-
-        tk.Button(
-            bar,
+            row1,
             text="🗑 Clear Data",
-            font=(FONT_FAMILY, 9),
+            font=(FONT_FAMILY, 11),
             bg=COLORS["surface"],
             fg=COLORS["coral"],
             highlightbackground=COLORS["border"],
@@ -373,13 +371,33 @@ class CareDashboardApp:
         ).pack(side="left")
 
         self.notify_status_lbl = tk.Label(
-            bar,
+            row1,
             text="",
-            font=(FONT_FAMILY, 8),
+            font=(FONT_FAMILY, 10),
             bg=COLORS["bg"],
             fg=COLORS["muted"],
         )
         self.notify_status_lbl.pack(side="right")
+
+        popup_buttons = [
+            ("🪟 Test Eye Popup", self.test_break_popup),
+            ("🚶 Test Move Popup", self.test_move_break_popup),
+        ]
+        for text, cmd in popup_buttons:
+            tk.Button(
+                row2,
+                text=text,
+                font=(FONT_FAMILY, 11, "bold"),
+                bg=COLORS["teal"],
+                fg="#FFFFFF",
+                activebackground=COLORS["primary"],
+                activeforeground="#FFFFFF",
+                relief="flat",
+                cursor="hand2",
+                padx=12,
+                pady=6,
+                command=cmd,
+            ).pack(side="left", padx=(0, 8))
 
     def _build_chat_card(self):
         wrapper = tk.Frame(self.root, bg=COLORS["bg"], padx=14)
@@ -402,7 +420,7 @@ class CareDashboardApp:
         tk.Label(
             top,
             text="💬 Insights Agent Chat",
-            font=(FONT_FAMILY, 10, "bold"),
+            font=(FONT_FAMILY, 12, "bold"),
             bg=COLORS["surface"],
             fg=COLORS["text"],
         ).pack(side="left")
@@ -420,10 +438,10 @@ class CareDashboardApp:
             tk.Button(
                 chips,
                 text=q,
-                font=(FONT_FAMILY, 8),
+                font=(FONT_FAMILY, 10),
                 bg=COLORS["teal_light"],
-                fg=COLORS["teal"],
-                activebackground="#CCFBF1",
+                fg=COLORS["primary"],
+                activebackground="#EDE5D0",
                 relief="flat",
                 cursor="hand2",
                 padx=8,
@@ -442,8 +460,8 @@ class CareDashboardApp:
             chat_frame,
             wrap="word",
             state="disabled",
-            font=(FONT_FAMILY, 9),
-            bg="#FAFDFE",
+            font=(FONT_FAMILY, 11),
+            bg=COLORS["bg"],
             fg=COLORS["text"],
             relief="flat",
             highlightbackground=COLORS["border"],
@@ -455,10 +473,10 @@ class CareDashboardApp:
         self.chat_text.pack(side="left", fill="both", expand=True)
         scrollbar.config(command=self.chat_text.yview)
 
-        self.chat_text.tag_configure("user_tag", font=(FONT_FAMILY, 9, "bold"), foreground=COLORS["primary"])
-        self.chat_text.tag_configure("bot_tag", font=(FONT_FAMILY, 9, "bold"), foreground=COLORS["teal"])
-        self.chat_text.tag_configure("badge_tag", font=(FONT_FAMILY, 8), foreground=COLORS["muted"])
-        self.chat_text.tag_configure("body_tag", font=(FONT_FAMILY, 9), foreground=COLORS["text"])
+        self.chat_text.tag_configure("user_tag", font=(FONT_FAMILY, 11, "bold"), foreground=COLORS["primary"])
+        self.chat_text.tag_configure("bot_tag", font=(FONT_FAMILY, 11, "bold"), foreground=COLORS["teal"])
+        self.chat_text.tag_configure("badge_tag", font=(FONT_FAMILY, 10), foreground=COLORS["muted"])
+        self.chat_text.tag_configure("body_tag", font=(FONT_FAMILY, 11), foreground=COLORS["text"])
 
         # Input row
         input_row = tk.Frame(card, bg=COLORS["surface"], pady=6)
@@ -466,7 +484,7 @@ class CareDashboardApp:
 
         self.question_entry = tk.Entry(
             input_row,
-            font=(FONT_FAMILY, 10),
+            font=(FONT_FAMILY, 12),
             bg="#FFFFFF",
             fg=COLORS["text"],
             relief="flat",
@@ -479,10 +497,10 @@ class CareDashboardApp:
         self.send_btn = tk.Button(
             input_row,
             text="Send",
-            font=(FONT_FAMILY, 9, "bold"),
-            bg=COLORS["teal"],
+            font=(FONT_FAMILY, 11, "bold"),
+            bg=COLORS["mint"],
             fg="#FFFFFF",
-            activebackground="#155E75",
+            activebackground=COLORS["primary_hover"],
             activeforeground="#FFFFFF",
             relief="flat",
             cursor="hand2",
@@ -547,7 +565,7 @@ class CareDashboardApp:
             # Background track
             canvas.create_rectangle(
                 x0, top_pad, x1, y_base,
-                fill="#EEF5F9", outline="",
+                fill="#E2E8F0", outline="",
             )
 
             total = d["total"]
@@ -555,21 +573,21 @@ class CareDashboardApp:
             if total > 0:
                 total_h = (total / max_val) * usable_h
                 done_h = (done / max_val) * usable_h
-                # Other (snooze/skip/pending) in soft amber
+                # Other (snooze/skip/pending) in champagne gold
                 canvas.create_rectangle(
                     x0, y_base - total_h, x1, y_base,
                     fill=COLORS["amber"], outline="",
                 )
-                # Done in medical teal
+                # Done in deep indigo
                 if done > 0:
                     canvas.create_rectangle(
                         x0, y_base - done_h, x1, y_base,
-                        fill=COLORS["teal"], outline="",
+                        fill=COLORS["primary"], outline="",
                     )
                 canvas.create_text(
                     cx, y_base - total_h - 6,
                     text=str(total),
-                    font=(FONT_FAMILY, 7, "bold"),
+                    font=(FONT_FAMILY, 9, "bold"),
                     fill=COLORS["text"],
                 )
 
@@ -582,8 +600,8 @@ class CareDashboardApp:
             canvas.create_text(
                 cx, h - 8,
                 text="Today" if is_today else day_label,
-                font=(FONT_FAMILY, 8, "bold" if is_today else "normal"),
-                fill=COLORS["teal"] if is_today else COLORS["muted"],
+                font=(FONT_FAMILY, 10, "bold" if is_today else "normal"),
+                fill=COLORS["primary"] if is_today else COLORS["muted"],
             )
 
     def _schedule_auto_refresh(self):
@@ -656,14 +674,17 @@ class CareDashboardApp:
     # Actions: Test Notification, Test Popup, Clear, Sensor
     # -----------------------------------------------------------------------
 
-    def test_windows_notification(self):
-        self.notify_status_lbl.config(text="Sending Windows notification...", fg=COLORS["primary"])
+    def _send_test_windows_notification(self, break_type: str):
+        label = "move" if break_type == "move" else "eye"
+        self.notify_status_lbl.config(
+            text=f"Sending {label} Windows notification...", fg=COLORS["primary"]
+        )
 
         def _done(ok: bool, detail: str):
             def _ui():
                 if ok:
                     self.notify_status_lbl.config(
-                        text=f"✓ Sent via {detail}", fg=COLORS["mint"]
+                        text=f"✓ Sent {label} via {detail}", fg=COLORS["mint"]
                     )
                 else:
                     self.notify_status_lbl.config(
@@ -671,22 +692,52 @@ class CareDashboardApp:
                     )
             self.root.after(0, _ui)
 
+        messages = {
+            "eye": (
+                "✚ Eye & Body Care Agent",
+                "Test Notification: Look 6 metres away for 20 seconds (20-20-20 rule).",
+            ),
+            "move": (
+                "🚶 Eye & Body Care Agent — Move Break",
+                "Test Move Notification: Stand up and move around for 5–10 minutes to stretch your body.",
+            ),
+        }
+        title, message = messages[label]
         windows_notifier.send_windows_notification(
-            title="✚ Eye & Body Care Agent",
-            message="Test Notification: Look 6 metres away for 20 seconds (20-20-20 rule).",
+            title=title,
+            message=message,
             on_done=_done,
         )
 
-    def test_break_popup(self):
-        break_id = database.log_break("eye", response="pending")
+    def test_windows_notification(self):
+        self._send_test_windows_notification("eye")
+
+    def test_move_windows_notification(self):
+        self._send_test_windows_notification("move")
+
+    def _launch_test_popup(self, break_type: str):
+        label = "move" if break_type == "move" else "eye"
+        messages = {
+            "eye": "Test Break Alert: Look ~6 metres away for 20 seconds to relax your eyes.",
+            "move": "Test Move Alert: Stand up and move around for 5–10 minutes to stretch your body.",
+        }
+        break_id = database.log_break(label, response="pending")
         reminder_popup.show_popup(
-            "eye",
+            label,
             break_id,
-            message="Test Break Alert: Look ~6 metres away for 20 seconds to relax your eyes.",
+            message=messages[label],
             decision="remind_now",
         )
-        self.notify_status_lbl.config(text="✓ Break popup launched", fg=COLORS["teal"])
+        self.notify_status_lbl.config(
+            text=f"✓ {label.capitalize()} popup launched", fg=COLORS["teal"]
+        )
         self.root.after(2000, self.refresh_stats)
+
+    def test_break_popup(self):
+        self._launch_test_popup("eye")
+
+    def test_move_break_popup(self):
+        self._launch_test_popup("move")
 
     def clear_data(self):
         if messagebox.askyesno(
@@ -759,7 +810,7 @@ class CareDashboardApp:
             self.sensor_status_lbl.config(
                 text="● Sensor: Stopped", bg=COLORS["coral_bg"], fg=COLORS["coral"]
             )
-            self.sensor_btn.config(text="▶ Start Sensor", bg=COLORS["mint"], activebackground="#047857")
+            self.sensor_btn.config(text="▶ Start Sensor", bg=COLORS["mint"], activebackground=COLORS["primary_hover"])
 
     # -----------------------------------------------------------------------
     # Chat Helpers

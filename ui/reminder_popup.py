@@ -113,10 +113,11 @@ def _build_and_run(break_type: str, break_id: int, message: str = "", decision: 
     root.title("Eye & Body Care Agent")
     root.resizable(False, False)
     root.attributes("-topmost", True)   # always on top of other windows
+    root.configure(bg="#F8FAFC")
 
     # Center on screen
     root.update_idletasks()
-    w, h = 360, 220
+    w, h = 430, 260
     x = (root.winfo_screenwidth()  - w) // 2
     y = (root.winfo_screenheight() - h) // 2
     root.geometry(f"{w}x{h}+{x}+{y}")
@@ -125,11 +126,32 @@ def _build_and_run(break_type: str, break_id: int, message: str = "", decision: 
     root.protocol("WM_DELETE_WINDOW", lambda: None)
 
     # ── Content ───────────────────────────────────────────────────────────────
-    tk.Label(root, text=title_text, font=("Segoe UI", 15, "bold"),
-             pady=12).pack()
+    header = tk.Frame(root, bg="#1E1B4B", padx=16, pady=12)
+    header.pack(fill="x")
 
-    tk.Label(root, text=display_text, font=("Segoe UI", 11),
-             justify="center", wraplength=320, pady=4).pack()
+    tk.Label(
+        header,
+        text=title_text,
+        font=("Segoe UI", 18, "bold"),
+        bg="#1E1B4B",
+        fg="#FFFFFF",
+    ).pack()
+
+    tk.Frame(root, bg="#C5A059", height=3).pack(fill="x")
+
+    body = tk.Frame(root, bg="#FFFFFF", padx=18, pady=14)
+    body.pack(fill="both", expand=True)
+
+    tk.Label(
+        body,
+        text=display_text,
+        font=("Segoe UI", 13),
+        bg="#FFFFFF",
+        fg="#0F172A",
+        justify="center",
+        wraplength=380,
+        pady=6,
+    ).pack()
 
     # ── Button callbacks ──────────────────────────────────────────────────────
     def on_done():
@@ -145,18 +167,54 @@ def _build_and_run(break_type: str, break_id: int, message: str = "", decision: 
         root.destroy()
 
     # ── Button row ────────────────────────────────────────────────────────────
-    btn_frame = tk.Frame(root, pady=16)
+    btn_frame = tk.Frame(body, bg="#FFFFFF", pady=12)
     btn_frame.pack()
 
     snooze_label = (f"Snooze {_SNOOZE_SECS // 60} min"
                     if _SNOOZE_SECS >= 60 else f"Snooze {_SNOOZE_SECS}s")
 
-    tk.Button(btn_frame, text="✔  Done",            width=10, font=("Segoe UI", 10),
-              bg="#4CAF50", fg="white", command=on_done).grid(row=0, column=0, padx=6)
-    tk.Button(btn_frame, text=f"⏱  {snooze_label}", width=12, font=("Segoe UI", 10),
-              command=on_snooze).grid(row=0, column=1, padx=6)
-    tk.Button(btn_frame, text="✖  Skip",            width=10, font=("Segoe UI", 10),
-              bg="#f44336", fg="white", command=on_skip).grid(row=0, column=2, padx=6)
+    tk.Button(
+        btn_frame,
+        text="✔  Done",
+        width=10,
+        font=("Segoe UI", 12, "bold"),
+        bg="#1E1B4B",
+        fg="#FFFFFF",
+        activebackground="#2E2866",
+        activeforeground="#FFFFFF",
+        relief="flat",
+        cursor="hand2",
+        pady=5,
+        command=on_done,
+    ).grid(row=0, column=0, padx=6)
+    tk.Button(
+        btn_frame,
+        text=f"⏱  {snooze_label}",
+        width=12,
+        font=("Segoe UI", 12, "bold"),
+        bg="#C5A059",
+        fg="#FFFFFF",
+        activebackground="#2E2866",
+        activeforeground="#FFFFFF",
+        relief="flat",
+        cursor="hand2",
+        pady=5,
+        command=on_snooze,
+    ).grid(row=0, column=1, padx=6)
+    tk.Button(
+        btn_frame,
+        text="✖  Skip",
+        width=10,
+        font=("Segoe UI", 12, "bold"),
+        bg="#F7F1E3",
+        fg="#0F172A",
+        activebackground="#EDE5D0",
+        activeforeground="#0F172A",
+        relief="flat",
+        cursor="hand2",
+        pady=5,
+        command=on_skip,
+    ).grid(row=0, column=2, padx=6)
 
     root.mainloop()   # blocks this thread until the window is closed
 
