@@ -478,37 +478,6 @@ class CareDashboardApp:
         self.chat_text.tag_configure("badge_tag", font=(FONT_FAMILY, 10), foreground=COLORS["muted"])
         self.chat_text.tag_configure("body_tag", font=(FONT_FAMILY, 11), foreground=COLORS["text"])
 
-        # Input row
-        input_row = tk.Frame(card, bg=COLORS["surface"], pady=6)
-        input_row.pack(fill="x")
-
-        self.question_entry = tk.Entry(
-            input_row,
-            font=(FONT_FAMILY, 12),
-            bg="#FFFFFF",
-            fg=COLORS["text"],
-            relief="flat",
-            highlightbackground=COLORS["border"],
-            highlightthickness=1,
-        )
-        self.question_entry.pack(side="left", fill="x", expand=True, ipady=6, padx=(0, 8))
-        self.question_entry.bind("<Return>", lambda _e: self.send_question())
-
-        self.send_btn = tk.Button(
-            input_row,
-            text="Send",
-            font=(FONT_FAMILY, 11, "bold"),
-            bg=COLORS["mint"],
-            fg="#FFFFFF",
-            activebackground=COLORS["primary_hover"],
-            activeforeground="#FFFFFF",
-            relief="flat",
-            cursor="hand2",
-            padx=16,
-            pady=6,
-            command=self.send_question,
-        )
-        self.send_btn.pack(side="right")
 
     # -----------------------------------------------------------------------
     # Stats & Chart Updates
@@ -819,16 +788,12 @@ class CareDashboardApp:
     def send_question(self, preset_text: str = None):
         if self._is_asking:
             return
-        question = (preset_text if preset_text is not None else self.question_entry.get()).strip()
+        question = (preset_text or "").strip()
         if not question:
             return
 
-        if preset_text is None:
-            self.question_entry.delete(0, "end")
-
         self._append_user_message(question)
         self._is_asking = True
-        self.send_btn.config(state="disabled", text="...")
 
         def _worker():
             result = care_coach_agent.ask_question(question)
@@ -838,7 +803,6 @@ class CareDashboardApp:
 
     def _on_answer(self, result: dict):
         self._is_asking = False
-        self.send_btn.config(state="normal", text="Send")
         self._append_bot_message(result.get("answer", ""), source=result.get("source", "local"))
         self.refresh_stats()
 

@@ -238,6 +238,16 @@ def _count_consecutive_skip_snooze(history: list, break_type: str) -> int:
     return count
 
 
+def _call_with_timeout(fn, timeout: float = 10.0):
+    """Run fn in a single-worker executor without blocking on shutdown if it times out."""
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(fn)
+    try:
+        return future.result(timeout=timeout)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 # ---------------------------------------------------------------------------
 # Main agent entry point
 # ---------------------------------------------------------------------------
@@ -274,9 +284,7 @@ def run(context: dict) -> dict:
             options={"num_predict": 150},
         )
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(_primary_call)
-        response = future.result(timeout=10)
+    response = _call_with_timeout(_primary_call, timeout=10)
 
     # ------------------------------------------------------------------
     # Step 3 — Tool-calling loop (up to 4 rounds to handle multi-step calls)
@@ -321,9 +329,7 @@ def run(context: dict) -> dict:
                 options={"num_predict": 150},
             )
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(_followup_call)
-            response = future.result(timeout=10)
+        response = _call_with_timeout(_followup_call, timeout=10)
 
         tool_calls = getattr(response.message, "tool_calls", None) or []
 
@@ -336,9 +342,7 @@ def run(context: dict) -> dict:
                 options={"num_predict": 150},
             )
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(_final_call)
-            response = future.result(timeout=10)
+        response = _call_with_timeout(_final_call, timeout=10)
 
         parsed = _parse_response(response)
 
@@ -360,9 +364,7 @@ def run(context: dict) -> dict:
                 options={"num_predict": 150},
             )
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(_fallback_call)
-            response = future.result(timeout=10)
+        response = _call_with_timeout(_fallback_call, timeout=10)
 
         parsed = _parse_response(response)
 

@@ -43,19 +43,32 @@ from ui import reminder_popup      # tkinter pop-up (ui/reminder_popup.py)
 from core import agent_bridge      # AI / local-rule decision engine (core/agent_bridge.py)
 from core import care_coach_agent  # AI agent (for warmup)
 
+# Ensure stdout/stderr never raise UnicodeEncodeError on Windows consoles
+for _stream in (sys.stdout, sys.stderr):
+    if _stream is not None and hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 # Lock so print calls from different threads don't interleave mid-line
 _print_lock = threading.Lock()
 
+
 def _print(*args, **kwargs):
-    """Thread-safe print."""
+    """Thread-safe print that ignores console/stream errors when running headless."""
     with _print_lock:
-        print(*args, **kwargs)
+        try:
+            print(*args, **kwargs)
+        except Exception:
+            pass
 
 # ── TEST MODE vs NORMAL MODE ──────────────────────────────────────────────────
 # Can be chosen via:
 #   1. Command-line flag:  python activity_sensor.py --normal   or   --test
 #   2. Saved setting in care_agent.db ("test_mode": "true" / "false")
 def _resolve_test_mode() -> bool:
+    """Determine whether to run in test mode from CLI flags or saved DB setting."""
     if "--normal" in sys.argv:
         return False
     if "--test" in sys.argv:
@@ -66,6 +79,7 @@ def _resolve_test_mode() -> bool:
 TEST_MODE = _resolve_test_mode()
 
 def _int_setting(key: str, default: int) -> int:
+    """Read a positive integer setting from the database, falling back to default."""
     try:
         val = int(database.get_setting(key, str(default)))
         return val if val > 0 else default
@@ -162,13 +176,13 @@ def tick_timers() -> float:
     eye_timer_secs  += elapsed
     move_timer_secs += elapsed
 
-    # Check if eye break is due
-    if eye_timer_secs >= EYE_BREAK_SECS:
+    # Check if eye break is due (0.5s tolerance avoids slipping a full SUMMARY_INTERVAL on jitter)
+    if eye_timer_secs >= EYE_BREAK_SECS - 0.5:
         eye_timer_secs = 0.0          # reset immediately
         pending_eye_break = True      # will be announced below (or held for DND)
 
     # Check if move break is due
-    if move_timer_secs >= MOVE_BREAK_SECS:
+    if move_timer_secs >= MOVE_BREAK_SECS - 0.5:
         move_timer_secs = 0.0
         pending_move_break = True
 
@@ -201,13 +215,47 @@ def on_scroll(x, y, dx, dy):
         last_event_time  = time.time()
 
 
-# ── Keyboard callback ─────────────────────────────────────────────────────────
+# ── Keyboard callback & Ctrl+Shift+D hotkey ───────────────────────────────────
+_CTRL_KEYS = {keyboard.Key.ctrl, keyboard.Key.ctrl_l, keyboard.Key.ctrl_r}
+_SHIFT_KEYS = {keyboard.Key.shift, keyboard.Key.shift_l, keyboard.Key.shift_r}
+_held_modifiers: set = set()
+_dnd_hotkey_latched = False
+
+
+def _is_d_key(key) -> bool:
+    """Return True if key represents the 'D' key (including Ctrl+D control char)."""
+    vk = getattr(key, "vk", None)
+    if vk == 68:  # 'D' virtual-key code on Windows
+        return True
+    ch = getattr(key, "char", None)
+    return ch in ("d", "D", "\x04")
+
+
 def on_key_press(key):
-    """Key pressed — count only, never store the key itself."""
-    global event_count, last_event_time
+    """Key pressed — count only, never store the key itself; also handle Ctrl+Shift+D."""
+    global event_count, last_event_time, _dnd_hotkey_latched
     with state_lock:
         event_count     += 1
         last_event_time  = time.time()
+
+    if key in _CTRL_KEYS or key in _SHIFT_KEYS:
+        _held_modifiers.add(key)
+        return
+
+    if _is_d_key(key) and not _dnd_hotkey_latched:
+        has_ctrl = any(k in _held_modifiers for k in _CTRL_KEYS)
+        has_shift = any(k in _held_modifiers for k in _SHIFT_KEYS)
+        if has_ctrl and has_shift:
+            _dnd_hotkey_latched = True
+            threading.Thread(target=toggle_dnd, daemon=True).start()
+
+
+def on_key_release(key):
+    """Track modifier and D key releases so Ctrl+Shift+D toggles cleanly every time."""
+    global _dnd_hotkey_latched
+    _held_modifiers.discard(key)
+    if _is_d_key(key):
+        _dnd_hotkey_latched = False
 
 
 # ── Break-fire helper (with wait / retry / deadline logic) ───────────────────
@@ -220,44 +268,47 @@ def _fire_break(break_type: str, state: str, dnd: bool):
     Never writes a DB row for a "wait" decision — only logs when we
     actually show the popup.
     """
-    deadline    = time.time() + WAIT_MAX_SECS
-    attempt     = 0
-    history     = database.get_breaks_today()
+    try:
+        deadline    = time.time() + WAIT_MAX_SECS
+        attempt     = 0
+        history     = database.get_breaks_today()
 
-    while True:
-        attempt += 1
-        ctx    = {"break_type": break_type, "state": state,
-                  "dnd": dnd, "history": history}
-        result = agent_bridge.ask_care_coach(ctx)
-        final_decision = result["decision"]   # always the corrected/final value
-        final_message  = result["message"]
-        source         = result.get("source", "?")
+        while True:
+            attempt += 1
+            ctx    = {"break_type": break_type, "state": state,
+                      "dnd": dnd, "history": history}
+            result = agent_bridge.ask_care_coach(ctx)
+            final_decision = result["decision"]   # always the corrected/final value
+            final_message  = result["message"]
+            source         = result.get("source", "?")
 
-        if attempt == 1:
-            _print(f"  [bridge] {break_type} → {final_decision} ({source}) | {final_message!r}")
-        else:
-            _print(f"  [bridge] {break_type} → {final_decision} ({source}) retry {attempt} | {final_message!r}")
+            if attempt == 1:
+                _print(f"  [bridge] {break_type} → {final_decision} ({source}) | {final_message!r}")
+            else:
+                _print(f"  [bridge] {break_type} → {final_decision} ({source}) retry {attempt} | {final_message!r}")
 
-        if final_decision != "wait":
-            # Agent says go — log and show popup using the final corrected values
-            bid = database.log_break(break_type, "pending")
-            reminder_popup.show_popup(break_type, bid, final_message, final_decision)
-            return
+            if final_decision != "wait":
+                # Agent says go — log and show popup using the final corrected values
+                bid = database.log_break(break_type, "pending")
+                reminder_popup.show_popup(break_type, bid, final_message, final_decision)
+                return
 
-        # final_decision == "wait" — check the deadline
-        remaining = deadline - time.time()
-        if remaining <= 0:
-            # Deadline reached: override and show anyway
-            _print(f"  [bridge] {break_type} → deadline reached, showing popup now | {final_message!r}")
-            bid = database.log_break(break_type, "pending")
-            reminder_popup.show_popup(break_type, bid, final_message, final_decision)
-            return
+            # final_decision == "wait" — check the deadline
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                # Deadline reached: override and show anyway
+                _print(f"  [bridge] {break_type} → deadline reached, showing popup now | {final_message!r}")
+                bid = database.log_break(break_type, "pending")
+                reminder_popup.show_popup(break_type, bid, final_message, final_decision)
+                return
 
-        # Sleep until the next retry (but not past the deadline)
-        sleep_secs = min(WAIT_RETRY_SECS, remaining)
-        _print(f"  [bridge] {break_type} → waiting {sleep_secs:.0f}s before retry…")
-        time.sleep(sleep_secs)
-        history = database.get_breaks_today()   # refresh history before retry
+            # Sleep until the next retry (but not past the deadline)
+            sleep_secs = min(WAIT_RETRY_SECS, remaining)
+            _print(f"  [bridge] {break_type} → waiting {sleep_secs:.0f}s before retry…")
+            time.sleep(sleep_secs)
+            history = database.get_breaks_today()   # refresh history before retry
+    except Exception as exc:
+        _print(f"  [_fire_break] ERROR: {exc!r}")
 
 
 # ── Do-Not-Disturb hotkey ─────────────────────────────────────────────────────
@@ -299,7 +350,11 @@ def summary_loop(stop_event: threading.Event):
     Runs every SUMMARY_INTERVAL seconds.
     Ticks the timers, fires any due breaks, and prints the status line.
     """
-    global event_count, pending_eye_break, pending_move_break, eye_timer_secs
+    global event_count, pending_eye_break, pending_move_break, eye_timer_secs, last_tick_time
+
+    with state_lock:
+        if last_tick_time is None:
+            last_tick_time = time.time()
 
     while not stop_event.is_set():
         stop_event.wait(timeout=SUMMARY_INTERVAL)
@@ -418,18 +473,14 @@ if __name__ == "__main__":
     ml.daemon = True
     ml.start()
 
-    # Keyboard listener (counts only)
-    kl = keyboard.Listener(on_press=on_key_press)
+    # Keyboard listener (counts only + Ctrl+Shift+D DND toggle)
+    kl = keyboard.Listener(on_press=on_key_press, on_release=on_key_release)
     kl.daemon = True
     kl.start()
 
-    # Hotkey listener for Ctrl+Shift+D
-    hl = keyboard.GlobalHotKeys({"<ctrl>+<shift>+d": toggle_dnd})
-    hl.daemon = True
-    hl.start()
-
     # Main thread — alive until Ctrl+C or 'q'
     def _write_status_file(running: bool = True):
+        """Write live timer/state snapshot to sensor_status.json for the UI."""
         with state_lock:
             st = get_state()
             dnd_val = do_not_disturb
