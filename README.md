@@ -100,11 +100,9 @@ Or launch directly:
 python stats_window.py
 ```
 
-### 4. Optional: enable IBM Granite
+### 4. Optional: AI Care Coach (Offline-Ready)
 
-
-
-The application automatically falls back to local rules when Ollama is not running.
+Ollama + IBM Granite (`granite4:micro`) is optional. The application automatically falls back to built-in local rules when Ollama is not installed or not running.
 
 For more help, see:
 
@@ -158,7 +156,9 @@ python stats_window.py --normal
 ├── .github/                     # Actions, CI, and issue templates
 ├── requirements.txt             # Python dependencies
 ├── stats_window.py              # Main application entry point
-└── run_care_agent.bat           # Windows one-click launcher
+├── run_care_agent.bat           # Windows one-click UI launcher
+├── run_care_agent_background.bat  # Start sensor in background
+└── stop_care_agent_background.bat # Stop background sensor
 ```
 
 ---
@@ -206,9 +206,11 @@ Tkinter provides the desktop dashboard and reminders, while native Windows helpe
 
 ### Notifications or popups do not appear
 
+- Confirm **DND** is **OFF** in the dashboard (toggle with `Ctrl+Shift+D`).
+- In **Test mode**, timers pause after **30s** of no mouse/keyboard activity (`Idle`) and reset after **60s** (`Away`), so keep occasional activity while testing the 1-minute eye break.
 - Check Windows Focus Assist / Do Not Disturb settings.
 - Use the dashboard test controls to verify notification behavior.
-- Confirm no Python process is already holding the app's tray or popup state.
+- Confirm no duplicate sensor process is running in the background (`stop_care_agent_background.bat`).
 
 
 ### View or clear break history
