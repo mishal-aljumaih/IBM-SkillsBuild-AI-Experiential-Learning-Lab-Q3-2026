@@ -10,7 +10,7 @@ Features:
   • Test Windows Notification button (native Windows Toast / Tray Balloon)
   • Test Break Popup button (triggers reminder_popup.py immediately)
   • Start / Stop Activity Sensor button (runs activity_sensor.py)
-  • Insights Agent Chat (IBM Granite via Ollama, with automatic local fallback)
+  • Insights Agent Chat (local rules & SQLite usage summaries)
 """
 
 import os
@@ -433,6 +433,7 @@ class CareDashboardApp:
             "Weekly summary",
             "Give me an eye tip",
             "Give me a move tip",
+            "Break completion rate",
         ]
         for q in quick_questions:
             tk.Button(

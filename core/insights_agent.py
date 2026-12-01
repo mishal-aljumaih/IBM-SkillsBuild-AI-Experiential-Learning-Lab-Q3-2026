@@ -1,22 +1,16 @@
 """
-insights_agent.py — Step 7 of the Eye & Body Care Agent
---------------------------------------------------------
-AI Insights Agent powered by IBM Granite 4 Micro via Ollama, with a reliable
-plain-numbers fallback when Ollama is offline.
+insights_agent.py — Local Insights Agent
+-----------------------------------------
+Answers questions about today's sitting/work time, weekly summaries,
+break completion rate, and eye/move health tips using local SQLite data.
 
 Public API:
   get_usage_summary(period="today") -> dict   totals only for "today" or "week"
-  ask_insights(question: str)       -> dict   {"answer": str, "source": "AI" | "local"}
+  ask_insights(question: str)       -> dict   {"answer": str, "source": "local"}
 """
 
-import json
-import concurrent.futures
-
-import ollama
 from core import database
-
-MODEL = "granite4:micro"
-AI_TIMEOUT_SECS = 15
+from core import care_coach_agent
 
 
 def _format_duration(minutes: int, seconds: float = 0.0) -> str:
@@ -32,10 +26,6 @@ def _format_duration(minutes: int, seconds: float = 0.0) -> str:
         return f"{hours}h"
     return f"{mins}m"
 
-
-# ---------------------------------------------------------------------------
-# Tool function (totals only — never raw rows)
-# ---------------------------------------------------------------------------
 
 def get_usage_summary(period: str = "today") -> dict:
     """
@@ -80,101 +70,29 @@ def get_usage_summary(period: str = "today") -> dict:
         "total_snooze": d["snooze"],
         "total_skip": d["skip"],
         "total_breaks": d["total"],
+        "compliance_pct": d["compliance_pct"],
     }
 
 
-def _get_usage_summary_tool(period: str = "today") -> str:
-    """JSON wrapper for Ollama tool calling."""
-    return json.dumps(get_usage_summary(period))
-
-
-# ---------------------------------------------------------------------------
-# Tool schema for Ollama / Granite
-# ---------------------------------------------------------------------------
-
-TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_usage_summary",
-            "description": (
-                "Returns aggregated usage totals for 'today' or 'week': "
-                "work_minutes, work_seconds, eye/move breaks done, snoozed, and skipped."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "period": {
-                        "type": "string",
-                        "description": "Summary period: 'today' or 'week'.",
-                    }
-                },
-                "required": ["period"],
-            },
-        },
-    },
-]
-
-_TOOL_MAP = {
-    "get_usage_summary": _get_usage_summary_tool,
-}
-
-
-# ---------------------------------------------------------------------------
-# AI Call + Plain-Numbers Fallback
-# ---------------------------------------------------------------------------
-
-def _call_ai_insights(question: str) -> str:
-    """Ask IBM Granite via Ollama using get_usage_summary(period)."""
-    system_prompt = (
-        "You are the Insights Agent for the Eye & Body Care desktop app. "
-        "Keep answers short and friendly (2-3 sentences), use simple numbers from "
-        "get_usage_summary, and never give medical diagnoses. "
-        "Use 'today' or 'week' when calling get_usage_summary."
-    )
-
-    today_totals = get_usage_summary("today")
-    week_totals = get_usage_summary("week")
-
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {
-            "role": "user",
-            "content": (
-                f"Question: {question}\n\n"
-                f"Today totals: {json.dumps(today_totals)}\n"
-                f"Week totals: {json.dumps(week_totals)}"
-            ),
-        },
-    ]
-
-    response = ollama.chat(model=MODEL, messages=messages, tools=TOOLS)
-
-    if getattr(response.message, "tool_calls", None):
-        messages.append(response.message)
-        for tc in response.message.tool_calls:
-            fn_name = tc.function.name
-            fn_args = tc.function.arguments or {}
-            if isinstance(fn_args, str):
-                try:
-                    fn_args = json.loads(fn_args)
-                except json.JSONDecodeError:
-                    fn_args = {}
-            fn = _TOOL_MAP.get(fn_name)
-            tool_out = fn(**fn_args) if fn else json.dumps({"error": f"Unknown tool: {fn_name}"})
-            messages.append({"role": "tool", "content": str(tool_out)})
-
-        response = ollama.chat(model=MODEL, messages=messages)
-
-    content = (response.message.content or "").strip()
-    if not content:
-        raise ValueError("Empty response from Ollama")
-    return content
-
-
 def _local_insights(question: str) -> str:
-    """Plain-numbers backup answer from get_usage_summary when Ollama is closed."""
+    """Generate a concise local answer from SQLite stats and health tips."""
     q = question.lower()
+
+    if "eye" in q and "tip" in q:
+        return f"Eye tip: {care_coach_agent.search_health_tips('eye')}"
+
+    if ("move" in q or "stretch" in q) and "tip" in q:
+        return f"Move tip: {care_coach_agent.search_health_tips('move')}"
+
+    if any(w in q for w in ("completion", "rate", "percent", "%", "score")):
+        summary = get_usage_summary("today")
+        pct = summary.get("compliance_pct", 100)
+        return (
+            f"Today's break completion rate is {pct}% "
+            f"({summary['total_done']} done, {summary['total_snooze']} snoozed, "
+            f"{summary['total_skip']} skipped)."
+        )
+
     is_week = any(w in q for w in ("week", "weekly", "7 day", "7-day", "summary"))
     summary = get_usage_summary("week" if is_week else "today")
     dur = _format_duration(summary["work_minutes"], summary["work_seconds"])
@@ -202,18 +120,6 @@ def _local_insights(question: str) -> str:
 
 
 def ask_insights(question: str) -> dict:
-    """
-    Answer a user question about work/sitting time or weekly/daily break totals.
-
-    Uses local Ollama (granite4:micro) if available, and falls back to the
-    instant plain-numbers local answer from get_usage_summary().
-    """
+    """Answer a user question locally using get_usage_summary() and health tips."""
     question = (question or "").strip() or "How long did I sit today?"
-
-    try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(_call_ai_insights, question)
-            answer = future.result(timeout=AI_TIMEOUT_SECS)
-        return {"answer": answer, "source": "AI"}
-    except Exception:
-        return {"answer": _local_insights(question), "source": "local"}
+    return {"answer": _local_insights(question), "source": "local"}

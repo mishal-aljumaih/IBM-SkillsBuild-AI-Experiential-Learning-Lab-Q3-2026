@@ -10,7 +10,7 @@
 
 > **A timer counts minutes. Our agent decides the right moment—and learns from you.**
 
-**Eye & Body Care Agent** is a desktop wellness assistant created by **Team CSWM** for the **IBM SkillsBuild AI Experiential Learning Lab — Q3 2026 Cohort**. It monitors activity locally, respects natural breaks, and adapts eye and movement reminders using IBM Granite through Ollama—with an instant local-rule fallback.
+**Eye & Body Care Agent** is a desktop wellness assistant created by **Team CSWM** for the **IBM SkillsBuild AI Experiential Learning Lab — Q3 2026 Cohort**. It monitors activity locally, respects natural breaks, and adapts eye and movement reminders using a local rule-based Care Coach.
 
 <p>
   <a href="#-quick-start"><strong>Get started →</strong></a>
@@ -39,7 +39,7 @@
 - **Tracks active work, not wall-clock time** — Mouse and keyboard activity advances timers; idle periods do not.
 - **Recognizes natural breaks** — Pauses when idle and resets counters after being away.
 - **Offers intelligent eye and movement breaks** — Recommends the right break based on break history and recent behavior.
-- **Works even offline** — Local rules provide an immediate fallback if Ollama or Granite is unavailable.
+- **Works 100% offline** — Runs entirely on local rules with no external AI service or network required.
 - **Keeps personal data local** — It never records typed keys or sends usage information to a remote service.
 
 ---
@@ -100,9 +100,9 @@ Or launch directly:
 python stats_window.py
 ```
 
-### 4. Optional: AI Care Coach (Offline-Ready)
+### 4. Local Care Coach (Offline-Ready)
 
-Ollama + IBM Granite (`granite4:micro`) is optional. The application automatically falls back to built-in local rules when Ollama is not installed or not running.
+The application runs completely offline using built-in local rules and local SQLite storage.
 
 For more help, see:
 
@@ -137,7 +137,7 @@ python stats_window.py --normal
 .
 ├── core/
 │   ├── activity_sensor.py       # Activity, idle, away, timers, and DND
-│   ├── agent_bridge.py          # IBM Granite and local-rule integration
+│   ├── agent_bridge.py          # Local Care Coach bridge
 │   ├── care_coach_agent.py      # Care coach recommendations
 │   ├── database.py              # Local SQLite storage
 │   ├── insights_agent.py        # Daily and 7-day summaries
@@ -189,7 +189,7 @@ Tkinter provides the desktop dashboard and reminders, while native Windows helpe
 - Activity monitoring is performed locally.
 - The app does not log which keys are pressed or what is typed.
 - Wellness records are stored in a local SQLite database.
-- AI requests use the local Ollama runtime when enabled.
+- All processing and break decisions run locally with no network connection required.
 - The local-rule fallback avoids requiring a network connection or external AI service.
 
 > **Use responsibly:** reminders are wellness guidance, not medical advice.
